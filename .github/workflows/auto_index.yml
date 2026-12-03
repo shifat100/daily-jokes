@@ -1,22 +1,23 @@
 name: Auto Index + SEO Build
 
 on:
- # push:
-  #  paths:
-  #    - 'data/**/*.txt'
-  #    - 'scripts/**'
+  # push:
+  #   paths:
+  #     - 'data/**/*.txt'
+  #     - 'scripts/**'
   schedule:
     - cron: '0 18 * * *'    # প্রতিদিন বাংলাদেশ সময় রাত ১২টায় (UTC 18:00)
   workflow_dispatch:        # গিটহাব থেকে ম্যানুয়ালি রান করার বাটন
 
-# একই সাথে একাধিক বিল্ড চালু হয়ে গিট কনফ্লিক্ট যাতে না হয়
+# পুশ করার সময় মাঝপথে ক্যানসেল না হয়ে সিরিয়ালি রান হবে
 concurrency:
   group: build-and-seo
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       contents: write
 
@@ -24,7 +25,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -34,31 +35,75 @@ jobs:
       - name: Rebuild Manifests
         run: python scripts/rebuild_manifests.py
 
+      - name: Generate Fast Index Metadata (languages.json & meta.json)
+        run: |
+          python - << 'EOF'
+          import json, os
+
+          data_root = "data"
+          langs = []
+          if os.path.isdir(data_root):
+              for entry in sorted(os.scandir(data_root), key=lambda e: e.name):
+                  if entry.is_dir() and not entry.name.startswith("."):
+                      lang = entry.name
+                      max_num = 0
+                      txt_count = 0
+                      with os.scandir(entry.path) as it:
+                          for f in it:
+                              if f.is_file() and f.name.endswith(".txt"):
+                                  txt_count += 1
+                                  stem = f.name[:-4]
+                                  if stem.isdigit():
+                                      n = int(stem)
+                                      if n > max_num:
+                                          max_num = n
+                      if txt_count > 0:
+                          langs.append(lang)
+                          meta = {
+                              "total": txt_count,
+                              "max": max_num if max_num > 0 else txt_count
+                          }
+                          with open(os.path.join(entry.path, "meta.json"), "w", encoding="utf-8") as mf:
+                              json.dump(meta, mf)
+              with open(os.path.join(data_root, "languages.json"), "w", encoding="utf-8") as lf:
+                  json.dump({"languages": langs}, lf, indent=2)
+          print(f"Indexed languages: {langs}")
+          EOF
+
       - name: Build SEO Static Pages
         run: python scripts/build_seo.py
 
-      - name: Show Generated Structure
+      - name: Show Generated Structure Summary
         run: |
-          echo "===== data/ ====="
-          ls -R data/ || true
-          echo "===== lang/ ====="
-          ls -R lang/ || true
+          echo "===== data/ folder counts ====="
+          for d in data/*/; do
+            [ -d "$d" ] && echo "$d -> $(find "$d" -maxdepth 1 -type f | wc -l) files"
+          done
+          echo "===== lang/ folder counts ====="
+          for d in lang/*/; do
+            [ -d "$d" ] && echo "$d -> $(find "$d" -maxdepth 1 -type f | wc -l) files"
+          done
           echo "===== Root (sitemap & robots) ====="
-          ls -la sitemap.xml robots.txt || true
+          ls -lh sitemap*.xml robots.txt 2>/dev/null || true
 
       - name: Commit and Push Changes
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          
+
+          # ১০ লক্ষ+ ফাইলের বড় পুশ ও ইনডেক্সিংয়ের জন্য অপ্টিমাইজেশন
+          git config --global core.preloadindex true
+          git config --global http.postBuffer 524288000
+          git config --global pack.windowMemory 256m
+          git config --global pack.packSizeLimit 512m
+
           git add -A
-          
-          # যদি কোনো পরিবর্তন না থাকে তবে এরর ছাড়াই শেষ হবে
+
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            # [skip ci] দিলে অ্যাকশনের পুশ থেকে আবার দ্বিতীয়বার অ্যাকশন রান হয়ে লুপ তৈরি হবে না
-            git commit -m "Updated"
-            git pull --rebase origin main
+            git commit -m "Updated index and SEO [skip ci]"
+            git fetch --depth=5 origin main
+            git rebase origin/main
             git push origin main
           fi
