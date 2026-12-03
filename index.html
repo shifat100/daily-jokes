@@ -12,7 +12,6 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <link rel="canonical" href="https://shifat100.github.io/daily-jokes/" id="canonicalUrl" />
 
-
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 18c1.8 3.5 5 5 7 5s5.2-1.5 7-5' stroke='%2338bdf8' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='11' cy='12' r='2' fill='%23f8fafc'/%3E%3Ccircle cx='21' cy='12' r='2' fill='%23f8fafc'/%3E%3C/svg%3E" />
 
 <!-- OPEN GRAPH / FACEBOOK -->
@@ -194,11 +193,18 @@
     color: var(--text-muted); pointer-events: none;
   }
   .search-input {
-    width: 100%; padding: .75rem 1rem .75rem 2.6rem; border: 1px solid var(--border);
+    width: 100%; padding: .75rem 2.4rem .75rem 2.6rem; border: 1px solid var(--border);
     background: var(--surface); border-radius: 12px; font: inherit; font-size: .9375rem;
     color: var(--text); outline: none; box-shadow: var(--shadow); transition: all .15s;
   }
   .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .search-clear {
+    position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+    background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+    display: none; padding: .25rem; border-radius: 6px;
+  }
+  .search-clear.visible { display: flex; align-items: center; justify-content: center; }
+  .search-clear:hover { color: var(--text); background: var(--surface-hover); }
 
   .lang-bar {
     display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none;
@@ -215,25 +221,54 @@
   .lang-chip.active { background: var(--text); color: var(--surface); border-color: var(--text); }
   .lang-chip svg { flex-shrink: 0; }
 
-  /* FEED */
-  .feed {
-    max-width: 820px; width: 100%; margin: 1rem auto; padding: 0 1.25rem 4rem;
-    display: flex; flex-direction: column; gap: 1.25rem; flex: 1;
+  /* FEED CONTROLS BAR (Count + Order + Jump) */
+  .feed-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .6rem; font-size: .78rem; color: var(--text-secondary);
   }
+  .feed-count { font-weight: 600; color: var(--text-secondary); }
+  .feed-actions { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .order-btn {
+    padding: .3rem .65rem; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 8px; font: inherit; font-size: .75rem; font-weight: 500;
+    color: var(--text-secondary); cursor: pointer; transition: all .15s;
+  }
+  .order-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .order-btn.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+  .jump-form { display: inline-flex; align-items: center; gap: .25rem; }
+  .jump-input {
+    width: 88px; padding: .28rem .5rem; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); border-radius: 8px;
+    font: inherit; font-size: .75rem; outline: none;
+  }
+  .jump-input:focus { border-color: var(--accent); }
+
+  /* FEED */
+  .feed-wrap {
+    max-width: 820px; width: 100%; margin: 1rem auto 0; padding: 0 1.25rem 4rem;
+    display: flex; flex-direction: column; gap: 1rem; flex: 1;
+  }
+  .feed { display: flex; flex-direction: column; gap: 1.25rem; }
 
   /* JOKE CARD */
   .joke-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
     box-shadow: var(--shadow); padding: 1.5rem 1.75rem; display: flex; flex-direction: column;
     gap: .9rem; transition: transform .15s ease, box-shadow .15s ease;
-    animation: fadeIn .3s ease;
+    animation: fadeIn .25s ease;
   }
   .joke-card:hover { transform: translateY(-2px); }
-  .card-top { display: flex; align-items: center; justify-content: space-between; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .card-badges { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
   .lang-badge {
     font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
     padding: .25rem .55rem; border-radius: 6px; background: var(--bg); color: var(--text-secondary);
     border: 1px solid var(--border); display: inline-flex; align-items: center; gap: .3rem;
+  }
+  .id-badge {
+    font-size: .6875rem; font-weight: 600; padding: .22rem .5rem; border-radius: 6px;
+    background: var(--accent-bg); color: var(--accent);
   }
   .card-actions { display: flex; align-items: center; gap: .45rem; }
   .icon-btn {
@@ -260,6 +295,20 @@
   }
   .highlight { background: #fef08a; color: #1c1917; padding: 0 3px; border-radius: 3px; }
 
+  /* DEEP SEARCH / LOAD MORE BANNER */
+  .scan-box {
+    background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 12px;
+    padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .75rem; font-size: .82rem; color: var(--text-secondary);
+  }
+  .scan-btn {
+    padding: .45rem .9rem; border-radius: 8px; border: none; background: var(--accent);
+    color: #fff; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .scan-btn:hover { opacity: .9; }
+  .scan-btn:disabled { opacity: .6; cursor: not-allowed; }
+
   /* SKELETON LOADERS */
   .skeleton-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
@@ -274,6 +323,11 @@
 
   .empty-state { text-align: center; padding: 3.5rem 1rem; color: var(--text-muted); }
   .empty-state h3 { font-size: 1.05rem; color: var(--text-secondary); margin-bottom: .4rem; }
+
+  .feed-sentinel {
+    height: 40px; display: flex; align-items: center; justify-content: center;
+    font-size: .78rem; color: var(--text-muted);
+  }
 
   /* SCROLL TO TOP FAB */
   .fab-top {
@@ -366,13 +420,13 @@
   </div>
 </header>
 
-<!-- FIRST TIMER & LOCALE SUGGESTION BANNER -->
-<aside class="rec-banner" id="recBanner">
+<!-- LANGUAGE RECOMMENDATION BANNER -->
+<aside class="rec-banner" id="recBanner" role="region" aria-label="Language Recommendation">
   <div class="rec-banner-content">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);">
-      <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent); flex-shrink:0;">
+      <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
     </svg>
-    <span id="recText">We noticed your preferred language might be Bengali. Would you like to switch?</span>
+    <span id="recText">We noticed your preferred language might be available. Would you like to switch?</span>
   </div>
   <div style="display:inline-flex; gap:.5rem;">
     <button class="rec-btn rec-btn-primary" id="recAcceptBtn">Switch</button>
@@ -380,31 +434,48 @@
   </div>
 </aside>
 
-<!-- TOOLBAR (Search + Language Chips) -->
+<!-- TOOLBAR (Search + Language Chips + Feed Controls) -->
 <div class="toolbar">
   <div class="search-wrap">
     <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
     </svg>
-    <input type="text" class="search-input" id="searchBox" placeholder="Search jokes by title or punchline…" aria-label="Search Jokes" />
+    <input type="text" class="search-input" id="searchBox" placeholder="Search loaded jokes or enter #number (e.g. #500)…" aria-label="Search Jokes" />
+    <button class="search-clear" id="searchClearBtn" type="button" title="Clear search" aria-label="Clear search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 
   <nav class="lang-bar" id="langTabs" aria-label="Language selection"></nav>
+
+  <div class="feed-meta" id="feedMeta" style="display:none;">
+    <span class="feed-count" id="feedCountLabel">Loading…</span>
+    <div class="feed-actions">
+      <button class="order-btn active" data-order="newest" type="button">Newest</button>
+      <button class="order-btn" data-order="oldest" type="button">Oldest</button>
+      <button class="order-btn" data-order="random" type="button">Random</button>
+      <form class="jump-form" id="jumpForm">
+        <input type="number" min="1" class="jump-input" id="jumpInput" placeholder="Jump #" aria-label="Jump to joke number" />
+        <button class="order-btn" type="submit">Go</button>
+      </form>
+    </div>
+  </div>
 </div>
 
 <!-- CONTINUOUS JOKE FEED -->
-<main class="feed" id="feedContainer">
-  <article class="joke-card">
-    <div class="card-top">
-      <span class="lang-badge">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
-        Daily Humor
-      </span>
-    </div>
-    <h2 class="joke-title">Loading Daily Humor…</h2>
-    <p class="joke-text">Loading fresh, funny, and clean jokes…</p>
-  </article>
-</main>
+<div class="feed-wrap">
+  <div id="scanBanner" class="scan-box" style="display:none;"></div>
+  <main class="feed" id="feedContainer">
+    <article class="joke-card">
+      <div class="card-top">
+        <span class="lang-badge">Daily Humor</span>
+      </div>
+      <h2 class="joke-title">Loading Daily Humor…</h2>
+      <p class="joke-text">Discovering available languages and fresh jokes…</p>
+    </article>
+  </main>
+  <div id="feedSentinel" class="feed-sentinel"></div>
+</div>
 
 <!-- SCROLL TO TOP FAB -->
 <button class="fab-top" id="scrollTopBtn" title="Scroll to Top" aria-label="Scroll to top">
@@ -458,49 +529,100 @@
   const GITHUB_REPO = "shifat100/daily-jokes";
   const BRANCH = "main";
   const DATA_ROOT = "data";
-  const BATCH_SIZE = 8;
+  const BATCH_SIZE = 10;
   const BASE_URL = "https://shifat100.github.io/daily-jokes";
+  const MAX_PROBE_CAP = 5000000; // Supports up to 5M sequentially numbered files
+  const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache for maxId count
 
   const LANG_NAMES = {
     "en": "English", "bn": "Bengali", "hi": "Hindi", "ar": "Arabic",
     "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese",
-    "zh": "Chinese", "ru": "Russian", "pt": "Portuguese", "ur": "Urdu"
+    "zh": "Chinese", "ru": "Russian", "pt": "Portuguese", "ur": "Urdu",
+    "it": "Italian", "ko": "Korean", "tr": "Turkish", "id": "Indonesian"
   };
 
   const NATIVE_LANG_LABELS = {
-    "bn": "বাংলা",
-    "bn-bd": "বাংলা",
-    "en": "English",
-    "en-us": "English",
-    "hi": "हिन्दी"
+    "bn": "বাংলা", "en": "English", "hi": "हिन्दी", "ar": "العربية",
+    "es": "Español", "fr": "Français", "de": "Deutsch", "ja": "日本語",
+    "zh": "中文", "ru": "Русский", "pt": "Português", "ur": "اردو"
   };
 
-  const SVG_GLOBE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+  const REGION_DEFAULTS = {
+    "bn": ["bn-BD", "bn-IN"],
+    "en": ["en-US", "en-GB"],
+    "hi": ["hi-IN"],
+    "ar": ["ar-SA", "ar-EG"],
+    "es": ["es-ES", "es-MX"],
+    "fr": ["fr-FR"],
+    "de": ["de-DE"],
+    "pt": ["pt-BR", "pt-PT"],
+    "zh": ["zh-CN", "zh-TW"],
+    "ja": ["ja-JP"],
+    "ru": ["ru-RU"],
+    "ur": ["ur-PK"]
+  };
+
+  const SVG_GLOBE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+
+  // ============================================================
+  // SAFE STORAGE HELPERS
+  // ============================================================
+  const safeStore = {
+    get(storage, key, fallback = null) {
+      try { return storage.getItem(key) ?? fallback; } catch { return fallback; }
+    },
+    set(storage, key, val) {
+      try { storage.setItem(key, val); } catch {}
+    }
+  };
 
   // ============================================================
   // APP STATE
   // ============================================================
   let availableLangs = [];
   let currentLang = "en-US";
-  let jokeManifest = [];
+  let recommendedLang = null;
+
+  // Source Mode: "numbered" (1.txt .. maxId.txt, scales to 1M+) | "manifest" (small list)
+  let sourceMode = "numbered";
+  let minId = 1;
+  let maxId = 0;
+  let sortOrder = "newest"; // "newest" | "oldest" | "random"
+  let nextCursorId = 0;
+  let randomUsedIds = new Set();
+
+  let manifestFiles = [];
+  let manifestPointer = 0;
+
   let loadedJokes = [];
-  let renderPointer = 0;
+  let loadedIdSet = new Set();
   let isFetching = false;
   let activeSearchQuery = "";
+  let switchToken = 0;
+  let activeAbortController = null;
 
   const feedContainer = document.getElementById("feedContainer");
+  const feedSentinel = document.getElementById("feedSentinel");
+  const feedMeta = document.getElementById("feedMeta");
+  const feedCountLabel = document.getElementById("feedCountLabel");
   const langTabs = document.getElementById("langTabs");
   const searchBox = document.getElementById("searchBox");
+  const searchClearBtn = document.getElementById("searchClearBtn");
+  const scanBanner = document.getElementById("scanBanner");
   const recBanner = document.getElementById("recBanner");
   const scrollTopBtn = document.getElementById("scrollTopBtn");
   const toast = document.getElementById("toast");
+  const jumpForm = document.getElementById("jumpForm");
+  const jumpInput = document.getElementById("jumpInput");
 
   document.getElementById("currentYear").textContent = new Date().getFullYear();
 
+  let toastTimer = null;
   function showToast(msg) {
     toast.textContent = msg;
     toast.classList.add("show");
-    setTimeout(() => toast.classList.remove("show"), 2000);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
   }
 
   // ============================================================
@@ -509,32 +631,28 @@
   const themeCustomSelect = document.getElementById("themeCustomSelect");
   const selectTrigger = document.getElementById("selectTrigger");
   const selectedThemeText = document.getElementById("selectedThemeText");
-  const savedTheme = localStorage.getItem("jokes_theme") || "light";
+  const savedTheme = safeStore.get(localStorage, "jokes_theme", "light");
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("jokes_theme", theme);
+    safeStore.set(localStorage, "jokes_theme", theme);
     selectedThemeText.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
-
     document.querySelectorAll(".custom-option").forEach(opt => {
       opt.classList.toggle("selected", opt.dataset.value === theme);
     });
   }
-
   applyTheme(savedTheme);
 
   selectTrigger.addEventListener("click", (e) => {
     e.stopPropagation();
     themeCustomSelect.classList.toggle("open");
   });
-
   document.querySelectorAll(".custom-option").forEach(opt => {
     opt.addEventListener("click", () => {
       applyTheme(opt.dataset.value);
       themeCustomSelect.classList.remove("open");
     });
   });
-
   document.addEventListener("click", () => themeCustomSelect.classList.remove("open"));
 
   // ============================================================
@@ -549,10 +667,15 @@
   settingsModal.addEventListener("click", (e) => {
     if (e.target === settingsModal) settingsModal.classList.remove("open");
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      settingsModal.classList.remove("open");
+      themeCustomSelect.classList.remove("open");
+    }
+  });
 
-  const savedFontSize = localStorage.getItem("pref_font_size") || "1.15rem";
-  const savedFontFamily = localStorage.getItem("pref_font_family") || "'Lora', Georgia, serif";
-
+  const savedFontSize = safeStore.get(localStorage, "pref_font_size", "1.15rem");
+  const savedFontFamily = safeStore.get(localStorage, "pref_font_family", "'Lora', Georgia, serif");
   document.documentElement.style.setProperty("--joke-font-size", savedFontSize);
   document.documentElement.style.setProperty("--joke-font-family", savedFontFamily);
 
@@ -562,7 +685,7 @@
       document.querySelectorAll("#fontSizeGroup .btn-choice").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       document.documentElement.style.setProperty("--joke-font-size", btn.dataset.size);
-      localStorage.setItem("pref_font_size", btn.dataset.size);
+      safeStore.set(localStorage, "pref_font_size", btn.dataset.size);
     });
   });
 
@@ -572,56 +695,243 @@
       document.querySelectorAll("#fontFamilyGroup .btn-choice").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       document.documentElement.style.setProperty("--joke-font-family", btn.dataset.font);
-      localStorage.setItem("pref_font_family", btn.dataset.font);
+      safeStore.set(localStorage, "pref_font_family", btn.dataset.font);
     });
   });
 
   // ============================================================
-  // UTILITIES & TEXT PARSER
+  // UTILITIES, SAFE HIGHLIGHTING & TEXT PARSER
   // ============================================================
   function esc(s) {
     return (s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
   }
 
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Highlights query on plain text BEFORE escaping HTML so entities never break
+  function highlightSafe(plainText, query) {
+    if (!plainText) return "";
+    if (!query) return esc(plainText);
+    const regex = new RegExp(escapeRegExp(query), "gi");
+    let result = "";
+    let lastIdx = 0;
+    let match;
+    while ((match = regex.exec(plainText)) !== null) {
+      if (match[0].length === 0) break;
+      result += esc(plainText.slice(lastIdx, match.index));
+      result += `<mark class="highlight">${esc(match[0])}</mark>`;
+      lastIdx = match.index + match[0].length;
+    }
+    result += esc(plainText.slice(lastIdx));
+    return result;
+  }
+
   function parseJokeText(rawText) {
     const rawLines = rawText.split(/\r?\n/);
     let start = 0;
+    let inFrontmatter = false;
 
-    for (let i = 0; i < Math.min(rawLines.length, 12); i++) {
+    for (let i = 0; i < Math.min(rawLines.length, 15); i++) {
       const l = rawLines[i].trim();
-      if (l.startsWith("---") || /^(language|date|category|author|source)\s*:/i.test(l)) {
+      if (i === 0 && l === "---") {
+        inFrontmatter = true;
+        start = 1;
+        continue;
+      }
+      if (inFrontmatter) {
+        if (l === "---") {
+          start = i + 1;
+          inFrontmatter = false;
+          break;
+        }
+        if (/^(language|date|category|author|source|id|tags)\s*:/i.test(l)) {
+          start = i + 1;
+          continue;
+        }
+        // Keep title inside frontmatter if present, strip closing --- below
+        break;
+      }
+      if (/^(language|date|category|author|source|id|tags)\s*:/i.test(l)) {
+        start = i + 1;
+      } else if (l === "") {
         start = i + 1;
       } else {
         break;
       }
     }
 
-    const lines = rawLines.slice(start);
-    let firstLineIdx = lines.findIndex(l => l.trim() !== "");
-    
-    if (firstLineIdx === -1) {
-      return { title: "", body: rawText.trim() };
+    let lines = rawLines.slice(start);
+    const firstLineIdx = lines.findIndex(l => l.trim() !== "");
+    if (firstLineIdx === -1) return { title: "", body: rawText.trim() };
+
+    let title = lines[firstLineIdx].trim().replace(/^title\s*:\s*/i, "").trim();
+    let restLines = lines.slice(firstLineIdx + 1);
+
+    // Strip leftover YAML closing divider "---" right after title
+    if (restLines.length && restLines[0].trim() === "---") {
+      restLines = restLines.slice(1);
     }
 
-    let title = lines[firstLineIdx].trim();
-    title = title.replace(/^title\s*:\s*/i, "").trim();
-
-    const body = lines.slice(firstLineIdx + 1).join("\n").trim();
-
-    if (!body) {
-      return { title: "", body: title };
-    }
-
+    const body = restLines.join("\n").trim();
+    if (!body) return { title: "", body: title };
     return { title, body };
   }
 
   function getLangLabel(code) {
     const p = code.split("-")[0].toLowerCase();
-    return LANG_NAMES[p] || code.toUpperCase();
+    if (LANG_NAMES[p]) return LANG_NAMES[p];
+    try {
+      const dn = new Intl.DisplayNames(["en"], { type: "language" });
+      return dn.of(p) || code.toUpperCase();
+    } catch {
+      return code.toUpperCase();
+    }
+  }
+
+  function getNativeLabel(code) {
+    const p = code.split("-")[0].toLowerCase();
+    if (NATIVE_LANG_LABELS[p]) return NATIVE_LANG_LABELS[p];
+    try {
+      const dn = new Intl.DisplayNames([p], { type: "language" });
+      return dn.of(p) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
   }
 
   // ============================================================
-  // SEO DYNAMIC UPDATES
+  // SERVER PROBE HELPERS (STATIC CDN SAFE, NO API RATE LIMIT)
+  // ============================================================
+  async function urlExists(url, signal) {
+    try {
+      let res = await fetch(url, { method: "HEAD", cache: "no-store", signal });
+      if (res.status === 405) {
+        // Fallback for static servers that disallow HEAD
+        const ac = new AbortController();
+        const combinedSignal = signal;
+        res = await fetch(url, { method: "GET", cache: "no-store", signal: combinedSignal || ac.signal });
+        ac.abort();
+      }
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function checkLangExistsOnServer(langCode) {
+    const checks = [
+      `${DATA_ROOT}/${encodeURIComponent(langCode)}/1.txt`,
+      `${DATA_ROOT}/${encodeURIComponent(langCode)}/meta.json`,
+      `${DATA_ROOT}/${encodeURIComponent(langCode)}/count.txt`,
+      `${DATA_ROOT}/${encodeURIComponent(langCode)}/manifest.json`
+    ];
+    for (const url of checks) {
+      if (await urlExists(url)) return true;
+    }
+    return false;
+  }
+
+  // Discovers exact range 1..N for up to millions of sequentially numbered files
+  async function discoverNumberedMaxId(lang, signal) {
+    const cacheKey = `jokes_maxid_${lang}`;
+    const cachedRaw = safeStore.get(sessionStorage, cacheKey);
+    if (cachedRaw) {
+      try {
+        const parsed = JSON.parse(cachedRaw);
+        if (Date.now() - parsed.ts < CACHE_TTL_MS && parsed.max > 0) {
+          return parsed.max;
+        }
+      } catch {}
+    }
+
+    const base = `${DATA_ROOT}/${encodeURIComponent(lang)}`;
+    const probe = async (id) => {
+      if (signal && signal.aborted) throw new DOMException("Aborted", "AbortError");
+      if (await urlExists(`${base}/${id}.txt`, signal)) return true;
+      // Resilience against an occasional single missing file number
+      if (id > 1 && await urlExists(`${base}/${id + 1}.txt`, signal)) return true;
+      return false;
+    };
+
+    // 1. Check optional fast metadata file (1 request!)
+    try {
+      const metaRes = await fetch(`${base}/meta.json`, { cache: "no-store", signal });
+      if (metaRes.ok) {
+        const meta = await metaRes.json();
+        const total = Number(meta.max || meta.total || meta.count);
+        if (Number.isFinite(total) && total > 0) {
+          safeStore.set(sessionStorage, cacheKey, JSON.stringify({ max: total, ts: Date.now() }));
+          return total;
+        }
+      }
+    } catch (e) { if (e.name === "AbortError") throw e; }
+
+    try {
+      const cntRes = await fetch(`${base}/count.txt`, { cache: "no-store", signal });
+      if (cntRes.ok) {
+        const total = parseInt((await cntRes.text()).trim(), 10);
+        if (Number.isFinite(total) && total > 0) {
+          safeStore.set(sessionStorage, cacheKey, JSON.stringify({ max: total, ts: Date.now() }));
+          return total;
+        }
+      }
+    } catch (e) { if (e.name === "AbortError") throw e; }
+
+    // 2. Verify 1.txt exists
+    const hasOne = await urlExists(`${base}/1.txt`, signal);
+    if (!hasOne) return 0;
+
+    // 3. Exponential Probe (1 -> 2 -> 4 -> ... -> 1,048,576 -> 2,097,152)
+    let low = 1;
+    let high = 2;
+    while (high <= MAX_PROBE_CAP) {
+      if (await probe(high)) {
+        low = high;
+        high *= 2;
+      } else {
+        break;
+      }
+    }
+    if (high > MAX_PROBE_CAP) high = MAX_PROBE_CAP;
+
+    // 4. Binary Search between [low, high] (~20 fast HEAD checks for 1M files)
+    let l = low;
+    let r = high - 1;
+    let best = low;
+    while (l <= r) {
+      const mid = Math.floor((l + r) / 2);
+      if (await urlExists(`${base}/${mid}.txt`, signal)) {
+        best = mid;
+        l = mid + 1;
+      } else {
+        r = mid - 1;
+      }
+    }
+
+    safeStore.set(sessionStorage, cacheKey, JSON.stringify({ max: best, ts: Date.now() }));
+    return best;
+  }
+
+  // ============================================================
+  // SEO DYNAMIC UPDATES (LOCAL & LIVE SAFE)
   // ============================================================
   function updateSEOData(langName) {
     const title = `${langName} Jokes Feed — Daily Clean & Funny Quotes`;
@@ -639,123 +949,180 @@
     setM('#twTitle', "content", title);
     setM('#twDesc', "content", desc);
 
-    const shareUrl = `${BASE_URL}/?lang=${currentLang}`;
+    const shareUrl = `${BASE_URL}/?lang=${encodeURIComponent(currentLang)}`;
     setM('#canonicalUrl', "href", shareUrl);
     setM('#ogUrl', "content", shareUrl);
 
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, title, shareUrl);
-    }
+    // Use relative query string in history.replaceState to avoid SecurityError on localhost/file://
+    try {
+      if (window.history && window.history.replaceState) {
+        const params = new URLSearchParams(window.location.search);
+        params.set("lang", currentLang);
+        window.history.replaceState(null, title, `?${params.toString()}`);
+      }
+    } catch {}
   }
 
   // ============================================================
-  // SMART LANGUAGE RECOMMENDATION & VALIDATION
+  // 3-STEP SMART LANGUAGE RECOMMENDATION
+  // Step 1: Get user's browser language(s)
+  // Step 2: Check on the server if that language exists
+  // Step 3: Check if user is viewing a different language -> Recommend
   // ============================================================
-  function checkLanguageRecommendation(available) {
-    if (sessionStorage.getItem("jokes_lang_dismissed")) return;
+  async function detectAndRecommendLanguage() {
+    if (safeStore.get(sessionStorage, "jokes_lang_dismissed")) return;
 
-    // ব্রাউজারের ভাষা সংগ্রহ
-    const browserLangs = (navigator.languages && navigator.languages.length)
-      ? navigator.languages
+    // Step 1: Collect browser language preferences
+    const rawBrowserLangs = (navigator.languages && navigator.languages.length)
+      ? Array.from(navigator.languages)
       : [navigator.language || navigator.userLanguage || ""];
 
-    let targetLang = null;
+    // Timezone hint if browser only reports English while located in Bangladesh
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz === "Asia/Dhaka" && !rawBrowserLangs.some(l => l.toLowerCase().startsWith("bn"))) {
+        rawBrowserLangs.push("bn-BD", "bn");
+      }
+    } catch {}
 
-    // ১. ব্রাউজার ল্যাঙ্গুয়েজকে ফোল্ডারের (bn-BD / en-US) সাথে মিলিয়ে দেখা
-    for (const bLang of browserLangs) {
-      if (!bLang) continue;
-      const clean = bLang.toLowerCase().trim();
-      const primary = clean.split("-")[0];
+    // Expand candidate folder names (e.g. "bn" -> ["bn", "bn-BD", "bn-IN"])
+    const candidates = [];
+    const pushUnique = (c) => {
+      if (c && !candidates.some(x => x.toLowerCase() === c.toLowerCase())) {
+        candidates.push(c);
+      }
+    };
 
-      const matchedFolder = available.find(folder => {
-        const f = folder.toLowerCase();
-        return f === clean || f.startsWith(primary + "-") || primary === f;
-      });
+    for (const b of rawBrowserLangs) {
+      if (!b) continue;
+      const clean = b.trim();
+      const primary = clean.split("-")[0].toLowerCase();
 
-      if (matchedFolder && matchedFolder !== currentLang) {
-        targetLang = matchedFolder;
+      // Match against known folders first
+      const exactKnown = availableLangs.find(f => f.toLowerCase() === clean.toLowerCase());
+      if (exactKnown) pushUnique(exactKnown);
+
+      const prefixKnown = availableLangs.find(f => f.toLowerCase().startsWith(primary + "-") || f.toLowerCase() === primary);
+      if (prefixKnown) pushUnique(prefixKnown);
+
+      // Add raw & standard regional variants for direct server probing
+      pushUnique(clean);
+      pushUnique(primary);
+      (REGION_DEFAULTS[primary] || []).forEach(pushUnique);
+    }
+
+    // Step 2: Verify on the server whether candidate exists
+    let verifiedMatch = null;
+    for (const candidate of candidates) {
+      // If it matches current language, user is already on their preferred language!
+      if (candidate.toLowerCase() === currentLang.toLowerCase() ||
+          candidate.split("-")[0].toLowerCase() === currentLang.split("-")[0].toLowerCase()) {
+        // Still make sure it exists; if so, no switch needed unless timezone added bn-BD later
+        const exists = availableLangs.includes(currentLang) || await checkLangExistsOnServer(currentLang);
+        if (exists && !(candidate.toLowerCase().startsWith("en") && rawBrowserLangs.includes("bn-BD"))) {
+          return;
+        }
+        continue;
+      }
+
+      const existsOnServer = await checkLangExistsOnServer(candidate);
+      if (existsOnServer) {
+        verifiedMatch = candidate;
+        // Add to availableLangs dynamically if server had it outside initial list
+        if (!availableLangs.some(l => l.toLowerCase() === candidate.toLowerCase())) {
+          availableLangs.push(candidate);
+          renderLangBar();
+        }
         break;
       }
     }
 
-    // ২. টাইমজোন ফলব্যাক (যদি ব্রাউজারে স্পেসিফিক ল্যাঙ্গুয়েজ না মেলে কিন্তু ইউজার বাংলাদেশে থাকে)
-    if (!targetLang) {
-      try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const bnFolder = available.find(f => f.toLowerCase().startsWith("bn"));
-        if (tz === "Asia/Dhaka" && bnFolder && currentLang !== bnFolder) {
-          targetLang = bnFolder;
-        }
-      } catch (_) {}
-    }
-
-    // ৩. কঠোর ভ্যালিডেশন: সাজেস্টেড ফোল্ডারটি 'availableLangs'-এ আসলেই উপস্থিত কি না
-    if (targetLang && available.includes(targetLang) && targetLang !== currentLang) {
-      const cleanTarget = targetLang.toLowerCase();
-      const langName = getLangLabel(targetLang);
-      const nativeLabel = NATIVE_LANG_LABELS[cleanTarget] ? ` (${NATIVE_LANG_LABELS[cleanTarget]})` : "";
+    // Step 3: Check if user is on a different language -> Recommend!
+    if (verifiedMatch && verifiedMatch.toLowerCase() !== currentLang.toLowerCase()) {
+      recommendedLang = verifiedMatch;
+      const langName = getLangLabel(verifiedMatch);
+      const native = getNativeLabel(verifiedMatch);
+      const nativePart = (native && native.toLowerCase() !== langName.toLowerCase()) ? ` (${native})` : "";
 
       document.getElementById("recText").innerHTML =
-        `We noticed your preferred language might be <strong>${esc(langName)}${nativeLabel}</strong>. Would you like to read jokes in ${esc(langName)}?`;
+        `We noticed your language is <strong>${esc(langName)}${esc(nativePart)}</strong>. Would you like to read jokes in ${esc(langName)}?`;
 
+      document.getElementById("recAcceptBtn").textContent = `Switch to ${langName}`;
       recBanner.classList.add("show");
 
       document.getElementById("recAcceptBtn").onclick = () => {
-        sessionStorage.setItem("jokes_lang_dismissed", "true");
+        safeStore.set(sessionStorage, "jokes_lang_dismissed", "true");
         recBanner.classList.remove("show");
-        switchLanguage(targetLang);
+        switchLanguage(verifiedMatch);
       };
 
       document.getElementById("recDismissBtn").onclick = () => {
-        sessionStorage.setItem("jokes_lang_dismissed", "true");
+        safeStore.set(sessionStorage, "jokes_lang_dismissed", "true");
         recBanner.classList.remove("show");
       };
-    } else {
-      recBanner.classList.remove("show");
     }
   }
 
   // ============================================================
-  // LOAD LANGUAGES (Reads data/bn-BD & data/en-US)
+  // INITIALIZE LANGUAGES
   // ============================================================
   async function initLanguages() {
+    let langs = [];
+
+    // 1. Try local static languages.json first (fast & no rate limit)
     try {
-      let langs = [];
-      if (GITHUB_REPO) {
+      const r = await fetch(`${DATA_ROOT}/languages.json`, { cache: "no-store" });
+      if (r.ok) {
+        const json = await r.json();
+        langs = (json.languages || []).map(l => typeof l === "string" ? l : (l.code || l));
+      }
+    } catch {}
+
+    // 2. Fallback to GitHub API (safe for top-level data/ folder)
+    if (!langs.length && GITHUB_REPO) {
+      try {
         const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${DATA_ROOT}?ref=${BRANCH}`);
         if (r.ok) {
           const json = await r.json();
           langs = json.filter(i => i.type === "dir" && !i.name.startsWith(".")).map(i => i.name);
         }
-      }
-
-      if (!langs.length) {
-        const r = await fetch(`${DATA_ROOT}/languages.json`, { cache: "no-store" });
-        if (r.ok) {
-          const json = await r.json();
-          langs = (json.languages || []).map(l => typeof l === "string" ? l : (l.code || l));
-        }
-      }
-
-      // ফলব্যাক ফোল্ডার লিস্ট
-      availableLangs = langs.length ? langs : ["en-US", "bn-BD"];
-      renderLangBar();
-
-      // ইউআরএল প্যারামিটার যাচাই
-      const urlParam = new URLSearchParams(location.search).get("lang");
-      if (urlParam && availableLangs.includes(urlParam)) {
-        currentLang = urlParam;
-      } else {
-        const defaultEn = availableLangs.find(l => l.toLowerCase().startsWith("en"));
-        currentLang = defaultEn || availableLangs[0];
-      }
-
-      // ব্রাউজার টেস্ট করে রেকমেন্ডেশন দেখানো
-      checkLanguageRecommendation(availableLangs);
-      switchLanguage(currentLang);
-    } catch (e) {
-      feedContainer.innerHTML = `<div class="empty-state"><h3>Unable to load jokes</h3><p>${esc(e.message)}</p></div>`;
+      } catch {}
     }
+
+    // 3. Fallback common defaults verified against server
+    if (!langs.length) {
+      const candidates = ["en-US", "bn-BD", "en", "bn", "hi-IN"];
+      const verified = [];
+      for (const c of candidates) {
+        if (await checkLangExistsOnServer(c)) verified.push(c);
+      }
+      langs = verified.length ? verified : ["en-US", "bn-BD"];
+    }
+
+    availableLangs = langs;
+    renderLangBar();
+
+    const params = new URLSearchParams(location.search);
+    const urlLang = params.get("lang");
+    const urlJokeId = parseInt(params.get("joke"), 10);
+
+    if (urlLang) {
+      const matched = availableLangs.find(l => l.toLowerCase() === urlLang.toLowerCase());
+      if (matched) {
+        currentLang = matched;
+      } else if (await checkLangExistsOnServer(urlLang)) {
+        availableLangs.push(urlLang);
+        currentLang = urlLang;
+        renderLangBar();
+      }
+    } else {
+      const defaultEn = availableLangs.find(l => l.toLowerCase().startsWith("en"));
+      currentLang = defaultEn || availableLangs[0];
+    }
+
+    // Start loading jokes AND run 3-step language recommendation in parallel
+    await switchLanguage(currentLang, Number.isFinite(urlJokeId) && urlJokeId > 0 ? urlJokeId : null);
+    detectAndRecommendLanguage();
   }
 
   function renderLangBar() {
@@ -772,23 +1139,36 @@
   }
 
   // ============================================================
-  // SWITCH LANGUAGE
+  // SWITCH LANGUAGE & DISCOVER FILES (SCALES TO 1,000,000+)
   // ============================================================
-  async function switchLanguage(lang) {
+  async function switchLanguage(lang, initialJumpId = null) {
+    const myToken = ++switchToken;
+    if (activeAbortController) activeAbortController.abort();
+    activeAbortController = new AbortController();
+    const signal = activeAbortController.signal;
+
     currentLang = lang;
     renderLangBar();
     updateSEOData(getLangLabel(lang));
 
-    // যদি বর্তমান ভাষা সাজেস্টেড ভাষার সাথে মিলে যায় তবে ব্যানার বন্ধ হবে
-    if (recBanner.classList.contains("show")) {
+    // Only hide recommendation banner if user switched TO the recommended language
+    if (recommendedLang && lang.toLowerCase() === recommendedLang.toLowerCase()) {
       recBanner.classList.remove("show");
     }
 
-    jokeManifest = [];
+    // Reset feed state
     loadedJokes = [];
-    renderPointer = 0;
+    loadedIdSet.clear();
+    randomUsedIds.clear();
+    manifestFiles = [];
+    manifestPointer = 0;
+    maxId = 0;
+    isFetching = false;
     searchBox.value = "";
+    searchClearBtn.classList.remove("visible");
     activeSearchQuery = "";
+    scanBanner.style.display = "none";
+    feedSentinel.textContent = "";
 
     feedContainer.innerHTML = `
       <div class="skeleton-card"><div class="sk-line" style="width:25%;"></div><div class="sk-line" style="width:90%;"></div><div class="sk-line" style="width:75%;"></div></div>
@@ -796,68 +1176,253 @@
     `;
 
     try {
-      if (GITHUB_REPO) {
-        const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${DATA_ROOT}/${lang}?ref=${BRANCH}`);
-        if (r.ok) {
-          const files = await r.json();
-          jokeManifest = files.filter(f => f.name.endsWith(".txt")).map(f => ({ name: f.name, url: f.download_url }));
-        }
-      }
-      if (!jokeManifest.length) {
-        const r = await fetch(`${DATA_ROOT}/${lang}/manifest.json`, { cache: "no-store" });
-        if (r.ok) {
-          const json = await r.json();
-          jokeManifest = (json.files || []).map(f => ({ name: f, url: `${DATA_ROOT}/${lang}/${f}` }));
-        }
-      }
-    } catch (_) {}
+      // 1. Try numbered discovery (1.txt .. 1000000.txt)
+      const discoveredMax = await discoverNumberedMaxId(lang, signal);
+      if (myToken !== switchToken) return;
 
-    jokeManifest.sort((a, b) => b.name.localeCompare(a.name));
+      if (discoveredMax > 0) {
+        sourceMode = "numbered";
+        minId = 1;
+        maxId = discoveredMax;
+        feedMeta.style.display = "flex";
+        jumpInput.max = maxId;
+        feedCountLabel.textContent = `${maxId.toLocaleString()} jokes available`;
 
-    if (!jokeManifest.length) {
-      feedContainer.innerHTML = `
-        <div class="empty-state">
-          <h3>No jokes found</h3>
-          <p>No joke files found in the ${esc(getLangLabel(lang))} directory.</p>
-        </div>`;
-      return;
+        if (initialJumpId && initialJumpId >= minId && initialJumpId <= maxId) {
+          nextCursorId = initialJumpId;
+        } else {
+          resetCursorForOrder();
+        }
+      } else {
+        // 2. Fallback to manifest.json or GitHub API (for non-numbered small collections)
+        sourceMode = "manifest";
+        let files = [];
+        try {
+          const r = await fetch(`${DATA_ROOT}/${encodeURIComponent(lang)}/manifest.json`, { cache: "no-store", signal });
+          if (r.ok) {
+            const json = await r.json();
+            files = (json.files || []).map(f => ({ name: f, url: `${DATA_ROOT}/${encodeURIComponent(lang)}/${encodeURIComponent(f)}` }));
+          }
+        } catch (e) { if (e.name === "AbortError") throw e; }
+
+        if (!files.length && GITHUB_REPO) {
+          try {
+            const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${DATA_ROOT}/${encodeURIComponent(lang)}?ref=${BRANCH}`, { signal });
+            if (r.ok) {
+              const json = await r.json();
+              files = json.filter(f => f.name.endsWith(".txt")).map(f => ({ name: f.name, url: f.download_url }));
+            }
+          } catch (e) { if (e.name === "AbortError") throw e; }
+        }
+
+        if (myToken !== switchToken) return;
+
+        // Numeric-aware sorting (1000000 > 999999 > ... > 10 > 2 > 1)
+        files.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+        manifestFiles = files;
+
+        if (!manifestFiles.length) {
+          feedMeta.style.display = "none";
+          feedContainer.innerHTML = `
+            <div class="empty-state">
+              <h3>No jokes found</h3>
+              <p>No joke files found in the ${esc(getLangLabel(lang))} directory.</p>
+            </div>`;
+          return;
+        }
+
+        feedMeta.style.display = "flex";
+        feedCountLabel.textContent = `${manifestFiles.length.toLocaleString()} jokes available`;
+      }
+
+      feedContainer.innerHTML = "";
+      await loadNextBatch(myToken);
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      feedContainer.innerHTML = `<div class="empty-state"><h3>Unable to load jokes</h3><p>${esc(e.message)}</p></div>`;
     }
+  }
 
-    feedContainer.innerHTML = "";
-    await loadNextBatch();
+  function resetCursorForOrder() {
+    if (sortOrder === "newest") nextCursorId = maxId;
+    else if (sortOrder === "oldest") nextCursorId = minId;
+    else nextCursorId = maxId;
   }
 
   // ============================================================
-  // ASYNC BATCH LOADER
+  // SORT ORDER & JUMP TO JOKE #
   // ============================================================
-  async function loadNextBatch() {
-    if (isFetching || renderPointer >= jokeManifest.length) return;
-    isFetching = true;
+  document.querySelectorAll(".order-btn[data-order]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const order = btn.dataset.order;
+      if (order === sortOrder && !activeSearchQuery) return;
+      sortOrder = order;
+      document.querySelectorAll(".order-btn[data-order]").forEach(b => b.classList.toggle("active", b.dataset.order === order));
 
-    const slice = jokeManifest.slice(renderPointer, renderPointer + BATCH_SIZE);
-    renderPointer += BATCH_SIZE;
+      loadedJokes = [];
+      loadedIdSet.clear();
+      randomUsedIds.clear();
+      manifestPointer = 0;
+      searchBox.value = "";
+      searchClearBtn.classList.remove("visible");
+      activeSearchQuery = "";
+      scanBanner.style.display = "none";
 
-    const promises = slice.map(async (file) => {
-      try {
-        const res = await fetch(file.url, { cache: "no-store" });
-        if (!res.ok) return null;
-        const raw = await res.text();
-        const { title, body } = parseJokeText(raw);
-        return { 
-          id: file.name.replace(/\.txt$/i, ""), 
-          title, 
-          body, 
-          raw 
-        };
-      } catch {
-        return null;
+      if (sourceMode === "manifest") {
+        if (order === "newest") manifestFiles.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+        else if (order === "oldest") manifestFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        else manifestFiles.sort(() => Math.random() - 0.5);
+      } else {
+        resetCursorForOrder();
       }
-    });
 
-    const results = (await Promise.all(promises)).filter(Boolean);
-    loadedJokes.push(...results);
-    appendJokesToDOM(results);
-    isFetching = false;
+      feedContainer.innerHTML = "";
+      await loadNextBatch(switchToken);
+    });
+  });
+
+  jumpForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const targetId = parseInt(jumpInput.value, 10);
+    if (!Number.isFinite(targetId) || targetId < 1) return;
+    if (sourceMode === "numbered" && targetId > maxId) {
+      showToast(`Please enter a number between 1 and ${maxId.toLocaleString()}`);
+      return;
+    }
+
+    activeSearchQuery = "";
+    searchBox.value = "";
+    searchClearBtn.classList.remove("visible");
+    scanBanner.style.display = "none";
+
+    if (sourceMode === "numbered") {
+      sortOrder = "newest";
+      document.querySelectorAll(".order-btn[data-order]").forEach(b => b.classList.toggle("active", b.dataset.order === "newest"));
+      loadedJokes = [];
+      loadedIdSet.clear();
+      nextCursorId = targetId;
+      feedContainer.innerHTML = "";
+      await loadNextBatch(switchToken);
+      showToast(`Jumped to Joke #${targetId.toLocaleString()}`);
+    }
+  });
+
+  // ============================================================
+  // FETCH SINGLE JOKE HELPER
+  // ============================================================
+  async function fetchJokeById(id, signal) {
+    const url = `${DATA_ROOT}/${encodeURIComponent(currentLang)}/${id}.txt`;
+    try {
+      const res = await fetch(url, { cache: "no-store", signal });
+      if (!res.ok) return null;
+      const raw = await res.text();
+      const { title, body } = parseJokeText(raw);
+      return { id: String(id), numId: id, title, body, raw };
+    } catch {
+      return null;
+    }
+  }
+
+  // ============================================================
+  // ASYNC BATCH LOADER (WORKS FOR 1M+ FILES)
+  // ============================================================
+  async function loadNextBatch(token = switchToken, count = BATCH_SIZE) {
+    if (isFetching || token !== switchToken) return [];
+    const signal = activeAbortController ? activeAbortController.signal : undefined;
+
+    let targets = [];
+
+    if (sourceMode === "numbered") {
+      if (sortOrder === "newest") {
+        while (targets.length < count && nextCursorId >= minId) {
+          if (!loadedIdSet.has(String(nextCursorId))) targets.push(nextCursorId);
+          nextCursorId--;
+        }
+      } else if (sortOrder === "oldest") {
+        while (targets.length < count && nextCursorId <= maxId) {
+          if (!loadedIdSet.has(String(nextCursorId))) targets.push(nextCursorId);
+          nextCursorId++;
+        }
+      } else {
+        // Random sampling without storing a 1M-item array
+        let attempts = 0;
+        while (targets.length < count && randomUsedIds.size < maxId && attempts < count * 5) {
+          attempts++;
+          const randId = Math.floor(Math.random() * maxId) + 1;
+          if (!randomUsedIds.has(randId)) {
+            randomUsedIds.add(randId);
+            targets.push(randId);
+          }
+        }
+      }
+
+      if (!targets.length) {
+        feedSentinel.textContent = "You've reached the end of the feed.";
+        return [];
+      }
+
+      isFetching = true;
+      feedSentinel.textContent = "Loading more jokes…";
+      const results = (await Promise.all(targets.map(id => fetchJokeById(id, signal)))).filter(Boolean);
+      isFetching = false;
+
+      if (token !== switchToken) return [];
+      results.forEach(j => {
+        if (!loadedIdSet.has(j.id)) {
+          loadedIdSet.add(j.id);
+          loadedJokes.push(j);
+        }
+      });
+
+      if (!activeSearchQuery) appendJokesToDOM(results);
+      feedSentinel.textContent = hasMoreToLoad() ? "" : "End of feed.";
+      return results;
+    } else {
+      if (manifestPointer >= manifestFiles.length) {
+        feedSentinel.textContent = "End of feed.";
+        return [];
+      }
+
+      isFetching = true;
+      feedSentinel.textContent = "Loading more jokes…";
+      const slice = manifestFiles.slice(manifestPointer, manifestPointer + count);
+      manifestPointer += count;
+
+      const results = (await Promise.all(slice.map(async (file) => {
+        try {
+          const res = await fetch(file.url, { cache: "no-store", signal });
+          if (!res.ok) return null;
+          const raw = await res.text();
+          const { title, body } = parseJokeText(raw);
+          return { id: file.name.replace(/\.txt$/i, ""), title, body, raw };
+        } catch {
+          return null;
+        }
+      }))).filter(Boolean);
+
+      isFetching = false;
+      if (token !== switchToken) return [];
+
+      results.forEach(j => {
+        if (!loadedIdSet.has(j.id)) {
+          loadedIdSet.add(j.id);
+          loadedJokes.push(j);
+        }
+      });
+
+      if (!activeSearchQuery) appendJokesToDOM(results);
+      feedSentinel.textContent = hasMoreToLoad() ? "" : "End of feed.";
+      return results;
+    }
+  }
+
+  function hasMoreToLoad() {
+    if (sourceMode === "numbered") {
+      if (sortOrder === "newest") return nextCursorId >= minId;
+      if (sortOrder === "oldest") return nextCursorId <= maxId;
+      return randomUsedIds.size < maxId;
+    }
+    return manifestPointer < manifestFiles.length;
   }
 
   // ============================================================
@@ -868,10 +1433,9 @@
       feedContainer.innerHTML = `<div class="empty-state"><h3>No jokes available</h3></div>`;
       return;
     }
-    jokesList.forEach(joke => {
-      const card = createJokeCard(joke);
-      feedContainer.appendChild(card);
-    });
+    const frag = document.createDocumentFragment();
+    jokesList.forEach(joke => frag.appendChild(createJokeCard(joke)));
+    feedContainer.appendChild(frag);
   }
 
   function createJokeCard(joke) {
@@ -879,23 +1443,19 @@
     card.className = "joke-card";
     card.dataset.id = joke.id;
 
-    const directSeoLink = `${BASE_URL}/lang/${currentLang}/${joke.id}.html`;
-
-    let displayTitle = esc(joke.title);
-    let displayBody = esc(joke.body);
-
-    if (activeSearchQuery) {
-      const regex = new RegExp(`(${activeSearchQuery})`, "gi");
-      if (displayTitle) displayTitle = displayTitle.replace(regex, `<mark class="highlight">$1</mark>`);
-      displayBody = displayBody.replace(regex, `<mark class="highlight">$1</mark>`);
-    }
+    const directSeoLink = `${BASE_URL}/lang/${encodeURIComponent(currentLang)}/${encodeURIComponent(joke.id)}.html`;
+    const displayTitle = highlightSafe(joke.title, activeSearchQuery);
+    const displayBody = highlightSafe(joke.body, activeSearchQuery);
 
     card.innerHTML = `
       <div class="card-top">
-        <span class="lang-badge">
-          ${SVG_GLOBE}
-          ${esc(getLangLabel(currentLang))}
-        </span>
+        <div class="card-badges">
+          <span class="lang-badge">
+            ${SVG_GLOBE}
+            ${esc(getLangLabel(currentLang))}
+          </span>
+          <span class="id-badge">#${esc(joke.id)}</span>
+        </div>
         <div class="card-actions">
           <button class="icon-btn copy-text-btn" title="Copy Joke Text" aria-label="Copy Joke Text">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -918,7 +1478,7 @@
     const copyTextBtn = card.querySelector(".copy-text-btn");
     copyTextBtn.onclick = () => {
       const textToCopy = joke.title ? `${joke.title}\n\n${joke.body}` : joke.body;
-      navigator.clipboard.writeText(textToCopy).then(() => {
+      copyToClipboard(textToCopy).then(() => {
         copyTextBtn.classList.add("copied");
         showToast("Joke copied!");
         setTimeout(() => copyTextBtn.classList.remove("copied"), 1500);
@@ -927,7 +1487,7 @@
 
     const copyLinkBtn = card.querySelector(".copy-link-btn");
     copyLinkBtn.onclick = () => {
-      navigator.clipboard.writeText(directSeoLink).then(() => {
+      copyToClipboard(directSeoLink).then(() => {
         copyLinkBtn.classList.add("copied");
         showToast("Direct SEO Link copied!");
         setTimeout(() => copyLinkBtn.classList.remove("copied"), 1500);
@@ -938,48 +1498,101 @@
   }
 
   // ============================================================
-  // KEYWORD SEARCH FILTER
+  // SAFE SEARCH (SUPPORTS DIRECT #ID LOOKUP & BOUNDED DEEP SCAN)
   // ============================================================
-  searchBox.addEventListener("input", async (e) => {
-    activeSearchQuery = e.target.value.trim().toLowerCase();
+  let searchDebounce = null;
 
-    if (activeSearchQuery.length >= 2 && renderPointer < jokeManifest.length) {
-      while (renderPointer < jokeManifest.length) {
-        await loadNextBatch();
-      }
-    }
+  async function runSearch() {
+    const rawQ = searchBox.value.trim();
+    activeSearchQuery = rawQ;
+    searchClearBtn.classList.toggle("visible", rawQ.length > 0);
 
-    feedContainer.innerHTML = "";
-    const filtered = loadedJokes.filter(j => 
-      (j.title && j.title.toLowerCase().includes(activeSearchQuery)) || 
-      (j.body && j.body.toLowerCase().includes(activeSearchQuery))
-    );
-
-    if (!filtered.length) {
-      feedContainer.innerHTML = `
-        <div class="empty-state">
-          <h3>No matching jokes found</h3>
-          <p>No results for "<strong>${esc(activeSearchQuery)}</strong>"</p>
-        </div>`;
+    if (!rawQ) {
+      scanBanner.style.display = "none";
+      feedContainer.innerHTML = "";
+      appendJokesToDOM(loadedJokes);
       return;
     }
 
-    appendJokesToDOM(filtered);
-  });
-
-  // ============================================================
-  // INFINITE SCROLL
-  // ============================================================
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 400) scrollTopBtn.classList.add("visible");
-    else scrollTopBtn.classList.remove("visible");
-
-    if (!activeSearchQuery) {
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
-        loadNextBatch();
+    // Check if user searched by Joke Number (e.g. "#12345" or "12345")
+    const numMatch = rawQ.match(/^#?(\d+)$/);
+    if (numMatch && sourceMode === "numbered") {
+      const targetId = parseInt(numMatch[1], 10);
+      if (targetId >= minId && targetId <= maxId && !loadedIdSet.has(String(targetId))) {
+        const fetched = await fetchJokeById(targetId, activeAbortController?.signal);
+        if (fetched && !loadedIdSet.has(fetched.id)) {
+          loadedIdSet.add(fetched.id);
+          loadedJokes.unshift(fetched);
+        }
       }
     }
+
+    const qLower = rawQ.toLowerCase();
+    const filtered = loadedJokes.filter(j =>
+      j.id.toLowerCase() === qLower.replace(/^#/, "") ||
+      (j.title && j.title.toLowerCase().includes(qLower)) ||
+      (j.body && j.body.toLowerCase().includes(qLower))
+    );
+
+    feedContainer.innerHTML = "";
+    if (!filtered.length) {
+      feedContainer.innerHTML = `
+        <div class="empty-state">
+          <h3>No matching jokes in ${loadedJokes.length.toLocaleString()} loaded jokes</h3>
+          <p>No results for "<strong>${esc(rawQ)}</strong>"</p>
+        </div>`;
+    } else {
+      appendJokesToDOM(filtered);
+    }
+
+    // Show bounded deep-scan option instead of freezing browser by fetching 1M files
+    if (hasMoreToLoad()) {
+      scanBanner.style.display = "flex";
+      scanBanner.innerHTML = `
+        <span>Searched <strong>${loadedJokes.length.toLocaleString()}</strong> loaded jokes (${filtered.length} found).</span>
+        <button class="scan-btn" id="deepScanBtn" type="button">Scan 100 more jokes</button>
+      `;
+      document.getElementById("deepScanBtn").onclick = async () => {
+        const btn = document.getElementById("deepScanBtn");
+        btn.disabled = true;
+        const myToken = switchToken;
+        for (let i = 0; i < 5; i++) {
+          if (myToken !== switchToken || !activeSearchQuery || !hasMoreToLoad()) break;
+          btn.textContent = `Scanning… (${(i + 1) * 20}/100)`;
+          await loadNextBatch(myToken, 20);
+        }
+        if (myToken === switchToken) runSearch();
+      };
+    } else {
+      scanBanner.style.display = "none";
+    }
+  }
+
+  searchBox.addEventListener("input", () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(runSearch, 200);
   });
+
+  searchClearBtn.addEventListener("click", () => {
+    searchBox.value = "";
+    runSearch();
+    searchBox.focus();
+  });
+
+  // ============================================================
+  // INFINITE SCROLL (INTERSECTION OBSERVER)
+  // ============================================================
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && !activeSearchQuery && !isFetching && hasMoreToLoad()) {
+      loadNextBatch(switchToken);
+    }
+  }, { rootMargin: "450px" });
+
+  observer.observe(feedSentinel);
+
+  window.addEventListener("scroll", () => {
+    scrollTopBtn.classList.toggle("visible", window.scrollY > 400);
+  }, { passive: true });
 
   scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -987,4 +1600,4 @@
   initLanguages();
 </script>
 </body>
-  </html>
+</html>
