@@ -16,8 +16,8 @@ SITEMAP_DIR = "sitemaps"
 
 BASE_URL = "https://shifat100.github.io/daily-jokes".rstrip("/")
 
-# Google Sitemap Limits: max 50,000 URLs and max 50 MB (uncompressed) per sitemap.
-# Using 25,000 URLs and 40 MB keeps every child sitemap well within safe bounds.
+# Google Sitemap Limits: max 50,000 URLs and max 50 MB per sitemap.
+# 25,000 URLs and 40 MB keeps child sitemaps safe.
 SITEMAP_MAX_URLS = 25000
 SITEMAP_MAX_BYTES = 40 * 1024 * 1024
 
@@ -91,6 +91,11 @@ OG_LOCALE_DEFAULTS = {
 }
 
 RTL_LANGS = {"ar", "fa", "ur", "he", "ps", "sd"}
+
+
+def natural_sort_key(s: str):
+    """1.txt, 2.txt, 10.txt, 100.txt যাতে সঠিক সংখ্যাগত ক্রমে সর্ট হয়"""
+    return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
 
 
 def display_name(code: str) -> str:
@@ -170,10 +175,10 @@ def write_if_changed(path: str, content: str) -> bool:
 
 def parse_joke_file(raw_text: str) -> Tuple[str, str]:
     """
-    Parses joke text file:
-    - Safely strips optional YAML frontmatter (`--- ... ---`) or top meta headers.
-    - First non-empty line -> Joke Title
-    - Remaining lines -> Full Joke Body
+    Joke text file parser:
+    - Strips YAML frontmatter (--- ... ---) or top metadata headers.
+    - First non-empty line -> Title
+    - Remaining lines -> Body
     """
     raw_lines = raw_text.splitlines()
     start = 0
@@ -491,8 +496,11 @@ def build_language_page(lang: str, files_meta: List[Dict], all_langs: List[str])
     }
     schema_json = safe_json(schema_graph)
 
+    # Performance Guard: বড় ফোল্ডারের জন্য সর্বোচ্চ ১০০টি কার্ড দেখাবে
+    max_cards = 100
+    display_items = files_meta[:max_cards]
     cards = []
-    for item in files_meta:
+    for item in display_items:
         card_title = item["title"] if item["title"] else truncate_words(item["body"], 70)
         card_url = build_url(LANG_DIR, lang, f"{item['slug']}.html")
         snippet = truncate_words(item["body"], 130)
@@ -502,8 +510,16 @@ def build_language_page(lang: str, files_meta: List[Dict], all_langs: List[str])
         <a class="read-more" href="{esc(card_url)}">Read full joke →</a>
       </li>""")
 
+    interactive_feed_url = f"{home_url}?lang={quote(lang, safe='')}"
+
     if cards:
         list_html = '<ul class="joke-list">\n' + "\n".join(cards) + "\n    </ul>"
+        if len(files_meta) > max_cards:
+            list_html += f"""
+    <div class="more-container">
+      <p>Showing latest {max_cards} jokes of {len(files_meta):,} total.</p>
+      <a class="feed-btn" href="{esc(interactive_feed_url)}">Explore All {name} Jokes on Live Feed →</a>
+    </div>"""
     else:
         list_html = '<p class="empty">No jokes found.</p>'
 
@@ -562,6 +578,16 @@ def build_language_page(lang: str, files_meta: List[Dict], all_langs: List[str])
       font-size: .85rem; text-decoration: none; font-weight: 600;
     }}
     .read-more:hover {{ text-decoration: underline; }}
+    .more-container {{
+      text-align: center; margin: 2rem 0; padding: 1.5rem;
+      background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px;
+    }}
+    .more-container p {{ color: #64748b; margin-bottom: 1rem; font-size: .9rem; }}
+    .feed-btn {{
+      display: inline-block; background: #2563eb; color: #fff; padding: .65rem 1.25rem;
+      border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .9rem;
+    }}
+    .feed-btn:hover {{ opacity: .9; }}
     .empty {{ color: #64748b; padding: 1rem 0; }}
   </style>
 </head>
@@ -570,7 +596,7 @@ def build_language_page(lang: str, files_meta: List[Dict], all_langs: List[str])
     <a class="back-link" href="{esc(home_url)}">← Back to Infinite Humor Feed</a>
     <header>
       <h1>{esc(name)} Jokes</h1>
-      <p class="subtitle">Browse our complete collection of bite-sized, clean {esc(name)} jokes ({len(files_meta)}).</p>
+      <p class="subtitle">Browse our collection of bite-sized, clean {esc(name)} jokes ({len(files_meta):,}).</p>
     </header>
     {list_html}
   </div>
@@ -579,18 +605,13 @@ def build_language_page(lang: str, files_meta: List[Dict], all_langs: List[str])
 
 
 # -----------------------------------------------------------------
-# Sitemap & Sitemap Index Builders (Sitemaps 0.9 Standard)
+# Sitemap & Sitemap Index Builders
 # -----------------------------------------------------------------
 def build_sitemap_chunks(
     entries: List[Tuple[str, str]],
     prefix: str,
     single_without_number: bool = False,
 ) -> List[Tuple[str, str, str]]:
-    """
-    Splits URLs into multiple XML sitemaps respecting both SITEMAP_MAX_URLS
-    and SITEMAP_MAX_BYTES limits.
-    Returns list of (filename, xml_content, max_lastmod).
-    """
     if not entries:
         return []
 
@@ -657,7 +678,7 @@ def build_sitemap_index_xml(index_entries: List[Tuple[str, str]]) -> str:
 
 
 # -----------------------------------------------------------------
-# Main
+# Main Controller
 # -----------------------------------------------------------------
 def main():
     force_rebuild = "--force" in sys.argv[1:]
@@ -669,19 +690,26 @@ def main():
     os.makedirs(DATA_ROOT, exist_ok=True)
     langs_json = os.path.join(DATA_ROOT, "languages.json")
 
+    # TypeError-Safe parsing of previous languages.json
     prev_langs: List[str] = []
     prev_counts: Dict[str, int] = {}
     if os.path.exists(langs_json):
         try:
             with open(langs_json, encoding="utf-8") as fp:
                 prev_data = json.load(fp)
-            prev_langs = [x["code"] for x in prev_data.get("languages", [])]
-            prev_counts = {x["code"]: x.get("count") for x in prev_data.get("languages", [])}
-        except (OSError, json.JSONDecodeError):
+            raw_langs = prev_data.get("languages", [])
+            for item in raw_langs:
+                if isinstance(item, dict):
+                    code = item.get("code")
+                    if code:
+                        prev_langs.append(code)
+                        prev_counts[code] = item.get("count", 0)
+                elif isinstance(item, str):
+                    prev_langs.append(item)
+        except Exception:
             prev_langs = []
             prev_counts = {}
 
-    # Fast scan using os.scandir() for large (200k+) file sets
     languages: List[Dict] = []
     lang_files_map: Dict[str, List[Tuple[str, float]]] = {}
 
@@ -702,8 +730,8 @@ def main():
                         txt_items.append((fe.name, st.st_mtime))
 
         if txt_items:
-            # Newest/highest filename first for the hub page
-            txt_items.sort(key=lambda x: x[0], reverse=True)
+            # 10.txt যাতে 9.txt এর আগে আসে তার জন্য ন্যাচারাল সর্ট
+            txt_items.sort(key=lambda x: natural_sort_key(x[0]), reverse=True)
             languages.append({"code": lang_code, "count": len(txt_items)})
             lang_files_map[lang_code] = txt_items
 
@@ -714,14 +742,17 @@ def main():
     if languages and (not os.path.exists(langs_json) or current_counts != prev_counts):
         with open(langs_json, "w", encoding="utf-8") as fp:
             json.dump(
-                {"languages": languages, "updated": datetime.now(timezone.utc).isoformat()},
+                {
+                    "languages": languages,
+                    "updated": datetime.now(timezone.utc).isoformat()
+                },
                 fp,
                 ensure_ascii=False,
                 indent=2,
             )
         print("🔄 Updated data/languages.json")
 
-    # Remove stale language folders whose data directory was removed/emptied
+    # মোছা ফোল্ডারের ফাইল ক্লিনআপ
     lang_root = os.path.join(SITE_ROOT, LANG_DIR)
     removed_dirs = 0
     if os.path.isdir(lang_root):
@@ -756,9 +787,9 @@ def main():
         out_dir = os.path.join(lang_root, lang)
         os.makedirs(out_dir, exist_ok=True)
 
-        files = lang_files_map[lang]  # (fname, txt_mtime), descending
+        files = lang_files_map[lang]
 
-        # 1. Remove orphaned .html files whose .txt source was deleted
+        # ১. ডিলিট হওয়া সোর্স টেক্সটের জন্য পুরনো HTML রিমুভ
         expected_html = {f"{os.path.splitext(fname)[0]}.html" for fname, _ in files}
         expected_html.add("index.html")
         lang_removed = 0
@@ -768,12 +799,12 @@ def main():
                     os.remove(existing.path)
                     removed_pages += 1
                     lang_removed += 1
-                    if lang_removed <= 20:
+                    if lang_removed <= 10:
                         print(f"  🗑️  Removed stale page: {LANG_DIR}/{lang}/{existing.name}")
-        if lang_removed > 20:
-            print(f"  🗑️  ...and {lang_removed - 20} more stale page(s) removed in {lang}")
+        if lang_removed > 10:
+            print(f"  🗑️  ...and {lang_removed - 10} more stale page(s) removed in {lang}")
 
-        # 2. Detect existing HTML timestamps
+        # ২. বিদ্যমান পেজের টাইমস্ট্যাম্প সংগ্রহ
         existing_html_mtime: Dict[str, float] = {}
         with os.scandir(out_dir) as out_it:
             for entry in out_it:
@@ -810,7 +841,7 @@ def main():
         lang_joke_sitemap_entries_desc: List[Tuple[str, str]] = []
         lang_built = 0
 
-        # 3. Build only missing/updated joke pages
+        # ৩. শুধুমাত্র পরিবর্তিত বা নতুন পেজ তৈরি
         for fname, slug, txt_path, out_path, txt_mtime, needs_page in file_infos:
             lastmod = mtime_to_iso_date(txt_mtime)
             lang_dates.append(lastmod)
@@ -836,17 +867,17 @@ def main():
                         fp.write(page_html)
                     built_pages += 1
                     lang_built += 1
-                    if lang_built <= 20:
+                    if lang_built <= 10:
                         print(f"  📄 Built: {LANG_DIR}/{lang}/{slug}.html")
                 else:
                     skipped_pages += 1
             else:
                 skipped_pages += 1
 
-        if lang_built > 20:
-            print(f"  📄 ...and {lang_built - 20} more page(s) built in {lang}")
+        if lang_built > 10:
+            print(f"  📄 ...and {lang_built - 10} more page(s) built in {lang}")
 
-        # 4. Build language hub page if needed
+        # ৪. ল্যাঙ্গুয়েজ হাব পেজ তৈরি
         if hub_needs_rebuild:
             hub_html = build_language_page(lang, files_meta, langs)
             with open(hub_path, "w", encoding="utf-8") as fp:
@@ -857,14 +888,14 @@ def main():
         hub_lastmod = max(lang_dates) if lang_dates else today_utc
         hub_sitemap_entries.append((build_url(LANG_DIR, lang, trailing_slash=True), hub_lastmod))
 
-        # Reverse to ascending order so new jokes only modify the LAST chunk of this language
+        # ৫. সাইটম্যাপ চ্যাঙ্কিং
         lang_joke_entries_asc = list(reversed(lang_joke_sitemap_entries_desc))
         for sm_fname, sm_xml, sm_lastmod in build_sitemap_chunks(
             lang_joke_entries_asc, prefix=f"sitemap-{lang}"
         ):
             generated_sitemaps[sm_fname] = (sm_xml, sm_lastmod)
 
-    # 5. Build Hub Sitemap (Root + all Language Hubs)
+    # ৬. হাব সাইটম্যাপ তৈরি
     root_lastmod = max(all_dates) if all_dates else today_utc
     hub_entries = [(build_url(), root_lastmod)] + hub_sitemap_entries
     for sm_fname, sm_xml, sm_lastmod in build_sitemap_chunks(
@@ -872,7 +903,7 @@ def main():
     ):
         generated_sitemaps[sm_fname] = (sm_xml, sm_lastmod)
 
-    # 6. Write updated child sitemaps & clean up obsolete ones inside sitemaps/
+    # ৭. সাইটম্যাপ ফাইল লেখা ও পুরনোগুলো ক্লিন করা
     with os.scandir(sitemap_dir_path) as sm_it:
         for existing_sm in sm_it:
             if (
@@ -886,7 +917,6 @@ def main():
     updated_sitemaps = 0
     index_entries: List[Tuple[str, str]] = []
 
-    # Put hub sitemap first, then language sitemaps in sorted order
     ordered_sm_names = sorted(
         generated_sitemaps.keys(),
         key=lambda n: (0 if n.startswith("sitemap-hubs") else 1, n),
@@ -899,7 +929,7 @@ def main():
             updated_sitemaps += 1
         index_entries.append((build_url(SITEMAP_DIR, sm_fname), sm_lastmod))
 
-    # 7. Write root Sitemap Index (sitemap.xml)
+    # ৮. রুট Sitemap Index (sitemap.xml) লেখা
     sitemap_index_xml = build_sitemap_index_xml(index_entries)
     sitemap_index_path = os.path.join(SITE_ROOT, "sitemap.xml")
     index_updated = write_if_changed(sitemap_index_path, sitemap_index_xml)
@@ -911,7 +941,7 @@ def main():
         f"({updated_sitemaps} child sitemap(s) rewritten)"
     )
 
-    # 8. Write robots.txt
+    # ৯. robots.txt তৈরি
     robots_content = f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n"
     robots_path = os.path.join(SITE_ROOT, "robots.txt")
     if write_if_changed(robots_path, robots_content):
